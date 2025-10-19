@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>chess (multiplayer soon!!)</title>
+<style>
+  body {
+    font-family: sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background-color: #f4f4f4;
+    margin: 0;
+    padding: 0;
+  }
+
+  h1 {
+    text-transform: lowercase;
+    margin-top: 20px;
+  }
+
+  #main {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 40px;
+    margin-top: 20px;
+  }
+
+  #chess-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  #board {
+    display: grid;
+    grid-template-columns: repeat(8, 70px);
+    grid-template-rows: repeat(8, 70px);
+    border: 2px solid black;
+  }
+
+  .cell {
+    width: 70px;
+    height: 70px;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-size: 45px;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .white { background-color: #f0d9b5; }
+  .black { background-color: #b58863; }
+  .highlight { background-color: yellow !important; }
+
+  #status {
+    margin-top: 10px;
+    font-weight: bold;
+    text-transform: lowercase;
+  }
+
+  #move-log {
+    width: 180px;
+    background: white;
+    border: 1px solid #aaa;
+    padding: 10px;
+    overflow-y: auto;
+    height: 560px;
+    text-transform: lowercase;
+  }
+
+  #move-log h3 { text-align: center; margin-top: 0; }
+
+  #reset {
+    margin-top: 15px;
+    padding: 5px 15px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: 1px solid black;
+    cursor: pointer;
+    text-transform: lowercase;
+  }
+
+  #how-to {
+    margin-top: 50px;
+    max-width: 600px;
+    text-align: center;
+    background-color: white;
+    border: 1px solid #aaa;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  }
+
+  #how-to h2 {
+    text-transform: lowercase;
+  }
+
+  #how-to p {
+    text-transform: lowercase;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<h1>chess (multiplayer soon!!)</h1>
+
+<div id="main">
+  <div id="chess-container">
+    <div id="board"></div>
+    <div id="status"></div>
+    <button id="reset">restart</button>
+  </div>
+
+  <div id="move-log">
+    <h3>moves</h3>
+    <ol id="moves-list"></ol>
+  </div>
+</div>
+
+<div id="how-to">
+  <h2>how to play</h2>
+  <p>
+    chess is a game where white moves first. click a piece, then click where you want it to go.<br><br>
+    each piece moves differently — pawns move forward, knights jump in an l shape, bishops move diagonally, rooks move straight, and the queen can do both. protect your king.<br><br>
+    the goal is to put your opponent's king in checkmate — a position where it cannot move anywhere safely.<br><br>
+    special rules: you can castle if your king and rook haven't moved, and pawns promote when they reach the other side. this game includes all those rules.<br><br>
+    to start again, press “restart”.
+  </p>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chess.js@1.0.0/dist/chess.min.js"></script>
+<script>
+const board = document.getElementById('board');
+const status = document.getElementById('status');
+const movesList = document.getElementById('moves-list');
+let game = new Chess();
+let selected = null;
+
+function renderBoard() {
+  board.innerHTML = '';
+  const squares = game.board();
+  for (let i = 7; i >= 0; i--) {
+    for (let j = 0; j < 8; j++) {
+      const piece = squares[i][j];
+      const cell = document.createElement('div');
+      cell.className = `cell ${(i + j) % 2 ? 'black' : 'white'}`;
+      cell.dataset.square = 'abcdefgh'[j] + (i + 1);
+      cell.textContent = piece ? piece.unicode : '';
+      cell.addEventListener('click', () => onSquareClick(cell.dataset.square));
+      board.appendChild(cell);
+    }
+  }
+  updateStatus();
+}
+
+function onSquareClick(square) {
+  if (selected) {
+    const move = game.move({ from: selected, to: square, promotion: 'q' });
+    if (move) {
+      addMoveToLog(move.san);
+      selected = null;
+      renderBoard();
+    } else {
+      selected = null;
+      renderBoard();
+    }
+  } else {
+    const piece = game.get(square);
+    if (piece && piece.color === game.turn()) {
+      selected = square;
+      document.querySelector(`[data-square="${square}"]`).classList.add('highlight');
+    }
+  }
+}
+
+function addMoveToLog(move) {
+  const li = document.createElement('li');
+  li.textContent = move;
+  movesList.appendChild(li);
+}
+
+function updateStatus() {
+  if (game.isCheckmate()) {
+    status.textContent = `checkmate! winner: ${game.turn() === 'w' ? 'black' : 'white'}`;
+  } else if (game.isDraw()) {
+    status.textContent = 'draw!';
+  } else {
+    status.textContent = `${game.turn() === 'w' ? 'white' : 'black'} to move`;
+  }
+}
+
+document.getElementById('reset').addEventListener('click', () => {
+  game = new Chess();
+  movesList.innerHTML = '';
+  renderBoard();
+});
+
+renderBoard();
+</script>
+</body>
+</html>
